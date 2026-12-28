@@ -42,7 +42,14 @@ import {
 import { createJob } from "../../commons/api/job";
 import { QueryResult } from "../../commons/interfaces/QueryResult.interface";
 import { getAllQueryResults } from "../../commons/api/queryResult";
-import { LabSource } from "../../commons/interfaces/AssayType.interface";
+import {
+  LabRow,
+  LabSource,
+} from "../../commons/interfaces/AssayType.interface";
+import {
+  labInputError,
+  minimumBatchSizeFrom,
+} from "../../commons/utils/labInput";
 
 export default function CreateJobPage() {
   const navigate = useNavigate();
@@ -92,18 +99,18 @@ export default function CreateJobPage() {
       ...jobOption,
     },
   });
-  const {
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = form;
+  const { handleSubmit, reset } = form;
   const labInputStep = stepsForCreateJob.indexOf("Upload Lab Input") + 1;
+  const formValues = form.watch();
+  const labInputRows = (formValues.lab_result ?? []) as LabRow[];
+  const labInputMinimum = minimumBatchSizeFrom(formValues);
+  // blocks every step from the lab input step on, a batch size raised later invalidates it too
   const labInputMessage =
-    step >= labInputStep
-      ? (errors.lab_result?.message as string | undefined)
-      : undefined;
-  const labInputBlocked = !!labInputMessage;
-  const labInputTitle = labInputMessage?.replace(/\n/g, " ");
+    step >= labInputStep ? labInputError(labInputRows, labInputMinimum) : "";
+  const labInputBlocked = labInputMessage !== "";
+  const labInputTitle = labInputBlocked
+    ? labInputMessage.replace(/\n/g, " ")
+    : undefined;
 
   // generate initial job
   const initialJobOption = (job?: JobConfiguration, stepConfig?: number) => {
@@ -146,6 +153,7 @@ export default function CreateJobPage() {
     setStep(step - 1);
   };
   const changeStep = (nextStep: number) => {
+    if (labInputBlocked) return;
     handleSubmit(() => {
       if (nextStep <= stepsForCreateJob.length) {
         setStep(nextStep);
