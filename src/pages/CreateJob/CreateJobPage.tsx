@@ -40,6 +40,7 @@ import {
   SuccessOverlayProps,
 } from "../../commons/components/ModalOverlay/SuccessOverlay";
 import { createJob } from "../../commons/api/job";
+import { objectIdOrEmpty } from "../../commons/utils/objectId";
 import { QueryResult } from "../../commons/interfaces/QueryResult.interface";
 import { getAllQueryResults } from "../../commons/api/queryResult";
 import {
@@ -136,7 +137,7 @@ export default function CreateJobPage() {
         ...data.initialJobOption,
         input_protein_field: data.initialJobDetail.input_protein,
         initial_input_protein: data.initialJobDetail.input_protein,
-        assay_type_id: job.assay_type_id ?? "",
+        assay_type_id: objectIdOrEmpty(job.assay_type_id),
         file_name: job.lab_result.total > 0 ? "recent_lab_result" : "",
       });
 
@@ -268,7 +269,7 @@ export default function CreateJobPage() {
         options: option,
         lab_result: labResult,
         ...otherDetails,
-        assay_type_id: otherDetails.assay_type_id ?? "",
+        assay_type_id: objectIdOrEmpty(otherDetails.assay_type_id),
         library_result_ids: libraryResultIds,
         meta: meta,
         query_result: initialStep > 1 && queryResult ? queryResult : undefined,
