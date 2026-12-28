@@ -88,6 +88,8 @@ export default function UploadLabInput({
   const commit = (rows: LabRow[], skipped = 0) => {
     setLabResultForm(rows);
     setSkippedCount(skipped);
+    // a good file clears the message the previous bad one left behind
+    setFileError("");
     const names = new Set(rows.map((row) => row.source));
     setValue(
       "file_name",
