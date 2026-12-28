@@ -24,7 +24,7 @@ import { stackRows } from "../../../../../commons/utils/stackRows";
 import {
   invalidRowsMessage,
   labInputError,
-  minimumBatchSize,
+  minimumBatchSizeFrom,
 } from "../../../../../commons/utils/labInput";
 
 export const exampleLabResult = [
@@ -47,24 +47,10 @@ export default function UploadLabInput({
   isConclusion = false,
   onEdit = true,
 }: Props) {
-  const {
-    watch,
-    getValues,
-    setValue,
-    register,
-    trigger,
-    formState: { errors },
-  } = useFormContext();
+  const { watch, getValues, setValue } = useFormContext();
 
-  const readMinimumSize = () =>
-    minimumBatchSize(
-      getValues("train_batch_sizes") ??
-        getValues("Top Model.RidgeCV.train_batch_sizes"),
-    );
-  register("lab_result", {
-    validate: (rows: LabRow[]) =>
-      labInputError(rows, readMinimumSize()) || true,
-  });
+  const formValues = watch();
+  const minimumSize = minimumBatchSizeFrom(formValues);
 
   const labResult = watch("lab_result");
   const inputProtein = watch("input_protein");
@@ -78,10 +64,6 @@ export default function UploadLabInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState("");
   const [skippedCount, setSkippedCount] = useState(0);
-
-  useEffect(() => {
-    trigger("lab_result");
-  }, [trigger]);
 
   const handleButtonClick = () => {
     if (fileInputRef.current) {
@@ -114,7 +96,8 @@ export default function UploadLabInput({
         .join(", "),
     );
 
-    setValue("lab_result", rows, { shouldValidate: true });
+    // the form always holds what the table shows, the wizard is blocked in CreateJobPage
+    setValue("lab_result", rows);
   };
 
   const libraryRows = labResultForm.filter((row) => row.source === "library");
@@ -200,8 +183,8 @@ export default function UploadLabInput({
     },
   };
 
-  const errorMessage =
-    fileError || (errors.lab_result?.message as string | undefined) || "";
+  // a bad file never reaches the form, labResultForm is what the table shows
+  const errorMessage = fileError || labInputError(labResultForm, minimumSize);
 
   const [isViewVisible, setViewVisible] = useState(false);
   const ViewLabResultProps: ViewLabResultOverlayProps = {
