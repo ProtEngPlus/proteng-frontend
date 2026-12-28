@@ -15,6 +15,7 @@ import {
   MutationResultInterface,
 } from "../../../../commons/interfaces/Mutation.interface";
 import { rmse, spearman } from "../../../../commons/utils/assayStats";
+import { isEmptyObjectId } from "../../../../commons/utils/objectId";
 import Pagination from "../../../../commons/components/Pagination/Pagination";
 import PageNumberDropDown from "../MutationResults/Input/PageNumberDropDown";
 import { ProteinSequenceOverlay } from "../Overlay/ProteinSequenceOverlay";
@@ -431,7 +432,7 @@ function ExportBar({
     }
   };
 
-  if (!job.assay_type_id) {
+  if (isEmptyObjectId(job.assay_type_id)) {
     return (
       <div className="rounded-lg bg-pep-blue-light p-4 space-y-3">
         <div>

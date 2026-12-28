@@ -21,6 +21,7 @@ import { UploadInputTemplate } from "../../../services/UploadInputTemplate";
 import LibraryPickerModal from "../../../../../commons/components/CreateJob/UploadLabInput/LibraryPickerModal";
 import { LabRow } from "../../../../../commons/interfaces/AssayType.interface";
 import { stackRows } from "../../../../../commons/utils/stackRows";
+import { objectIdOrEmpty } from "../../../../../commons/utils/objectId";
 import {
   invalidRowsMessage,
   labInputError,
@@ -54,7 +55,7 @@ export default function UploadLabInput({
 
   const labResult = watch("lab_result");
   const inputProtein = watch("input_protein");
-  const assayTypeId = watch("assay_type_id") ?? "";
+  const assayTypeId = objectIdOrEmpty(watch("assay_type_id"));
 
   const [isExpand, setIsExpand] = useState(false);
   const [isEdit, setEdit] = useState(onEdit);

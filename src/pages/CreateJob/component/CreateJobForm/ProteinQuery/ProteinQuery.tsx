@@ -16,6 +16,10 @@ import InputProtein from "../../../../../commons/components/CreateJob/InputProte
 import InputFields from "../../../../../commons/components/CreateJob/InputField/InputFields";
 import { QueryResult } from "../../../../../commons/interfaces/QueryResult.interface";
 import AssayTypeSelect from "../../../../../commons/components/AssayType/AssayTypeSelect";
+import {
+  isEmptyObjectId,
+  objectIdOrEmpty,
+} from "../../../../../commons/utils/objectId";
 
 interface Props {
   isWithConfig?: boolean;
@@ -49,11 +53,12 @@ export default function ProteinQuery({
     setValue,
     formState: { errors },
   } = useFormContext();
-  const assayTypeId = watch("assay_type_id") ?? "";
+  const assayTypeId = objectIdOrEmpty(watch("assay_type_id"));
 
   useEffect(() => {
     register("assay_type_id", {
-      required: "Assay score type is required.",
+      validate: (value: string) =>
+        !isEmptyObjectId(value) || "Assay score type is required.",
     });
   }, [register]);
 

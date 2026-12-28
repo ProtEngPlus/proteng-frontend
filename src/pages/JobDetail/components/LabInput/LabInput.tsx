@@ -24,6 +24,7 @@ import {
   minimumBatchSize,
   TOO_FEW_MESSAGE,
 } from "../../../../commons/utils/labInput";
+import { objectIdOrEmpty } from "../../../../commons/utils/objectId";
 
 export const exampleLabResult = [
   { sequence: "ASIQHFHW", score: 0.002914 },
@@ -61,7 +62,7 @@ export default function UploadLabInput({
     getValues(`options.ridgecv.train_batch_sizes`),
   );
   const labData: LabResult = getValues("lab_result");
-  const assayTypeId: string = getValues("assay_type_id") ?? "";
+  const assayTypeId = objectIdOrEmpty(getValues("assay_type_id"));
   const inputProtein = getValues("input_protein");
   const labResult: LabRow[] | undefined = labData?.sequences?.map(
     (sequence, index) => ({

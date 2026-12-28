@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 import dayjs from "dayjs";
 import Button from "../../Button/Button";
 import { getLibraryJobs, getLibraryResults } from "../../../api/assayType";
+import { isEmptyObjectId } from "../../../utils/objectId";
 import {
   LabRow,
   LibraryJob,
@@ -49,7 +50,7 @@ export default function LibraryPickerModal({
   }, [isVisible]);
 
   useEffect(() => {
-    if (!isVisible || !assayTypeId) return;
+    if (!isVisible || isEmptyObjectId(assayTypeId)) return;
     const timer = setTimeout(() => {
       getLibraryJobs(assayTypeId, search.trim())
         .then((list) => setJobs(list.jobs))
