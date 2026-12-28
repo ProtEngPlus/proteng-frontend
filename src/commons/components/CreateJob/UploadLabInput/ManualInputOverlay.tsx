@@ -6,6 +6,11 @@ import { useEffect, useState } from "react";
 import Textarea from "../InputField/InputField/Textarea";
 import { useFormContext } from "react-hook-form";
 import { LabManualInputTable } from "./LabInputTable";
+import {
+  invalidRowsMessage,
+  minimumBatchSize,
+  TOO_FEW_MESSAGE,
+} from "../../../utils/labInput";
 
 export type ManualInputOverlayProps = {
   onClose: () => void;
@@ -25,10 +30,11 @@ export function ManualInput({
   const { watch, getValues } = useFormContext();
   const inputManual = watch("lab-result-manual");
   const inputProtein = watch("input_protein");
-  const minimumSize =
-    getValues("train_batch_sizes")?.[0] ??
-    getValues("Top Model.RidgeCV.train_batch_sizes")?.[0] ??
-    getValues("options.ridgecv.train_batch_sizes")[0];
+  const minimumSize = minimumBatchSize(
+    getValues("train_batch_sizes") ??
+      getValues("Top Model.RidgeCV.train_batch_sizes") ??
+      getValues("options.ridgecv.train_batch_sizes"),
+  );
   const [data, setData] = useState<{ sequence: string; score: number }[]>([]);
   const [isError, setIsError] = useState({
     isValidate: true,
@@ -66,33 +72,15 @@ export function ManualInput({
   }, [isVisible]);
 
   const checkValidate = (data: { sequence: string; score: number }[]) => {
-    // Regular expression for valid amino acid sequences
-    const validSequenceRegex = /^(?!.*[BJOUXZ])[A-Z]+$/i;
     if (data.length < minimumSize) {
       return {
         isValidate: false,
-        errorMessage: `Total sequences should match minimum training batch size ! Minimum training batch size can be modify in Step-4 “Top Model”`,
+        errorMessage: TOO_FEW_MESSAGE.replace(/\n/g, " "),
       };
     }
 
-    for (const { sequence, score } of data) {
-      if (
-        !sequence ||
-        score == null ||
-        isNaN(score) ||
-        !validSequenceRegex.test(sequence) ||
-        sequence.toUpperCase().includes("ATGC") ||
-        (sequence !== sequence.toUpperCase() &&
-          sequence !== sequence.toLowerCase())
-      ) {
-        return {
-          isValidate: false,
-          errorMessage: "Input format mismatch !",
-        };
-      }
-    }
-
-    return { isValidate: true, errorMessage: "" };
+    const message = invalidRowsMessage(data, "Input format mismatch !");
+    return { isValidate: message === "", errorMessage: message };
   };
 
   const handleAdd = () => {

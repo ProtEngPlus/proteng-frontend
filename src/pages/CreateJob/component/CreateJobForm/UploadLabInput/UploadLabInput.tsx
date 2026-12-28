@@ -21,6 +21,11 @@ import { UploadInputTemplate } from "../../../services/UploadInputTemplate";
 import LibraryPickerModal from "../../../../../commons/components/CreateJob/UploadLabInput/LibraryPickerModal";
 import { LabRow } from "../../../../../commons/interfaces/AssayType.interface";
 import { stackRows } from "../../../../../commons/utils/stackRows";
+import {
+  invalidRowsMessage,
+  labInputError,
+  minimumBatchSize,
+} from "../../../../../commons/utils/labInput";
 
 export const exampleLabResult = [
   { sequence: "ASIQHFHW", score: 0.002914 },
@@ -42,10 +47,24 @@ export default function UploadLabInput({
   isConclusion = false,
   onEdit = true,
 }: Props) {
-  const { watch, getValues, setValue } = useFormContext();
-  const minimumSize =
-    getValues("train_batch_sizes")?.[0] ??
-    getValues("Top Model.RidgeCV.train_batch_sizes")?.[0];
+  const {
+    watch,
+    getValues,
+    setValue,
+    register,
+    trigger,
+    formState: { errors },
+  } = useFormContext();
+
+  const readMinimumSize = () =>
+    minimumBatchSize(
+      getValues("train_batch_sizes") ??
+        getValues("Top Model.RidgeCV.train_batch_sizes"),
+    );
+  register("lab_result", {
+    validate: (rows: LabRow[]) =>
+      labInputError(rows, readMinimumSize()) || true,
+  });
 
   const labResult = watch("lab_result");
   const inputProtein = watch("input_protein");
@@ -57,11 +76,12 @@ export default function UploadLabInput({
   const [labResultForm, setLabResultForm] = useState<LabRow[]>(labResult ?? []);
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isError, setIsError] = useState({
-    isValidate: true,
-    errorMessage: "",
-  });
+  const [fileError, setFileError] = useState("");
   const [skippedCount, setSkippedCount] = useState(0);
+
+  useEffect(() => {
+    trigger("lab_result");
+  }, [trigger]);
 
   const handleButtonClick = () => {
     if (fileInputRef.current) {
@@ -75,37 +95,6 @@ export default function UploadLabInput({
     if (fileList && fileList.length > 0) {
       setFile(fileList[0]);
     }
-  };
-
-  const formatError = (data: LabRow[]) => {
-    const validSequenceRegex = /^(?!.*[BJOUXZ])[A-Z]+$/i;
-
-    for (const { sequence, score } of data) {
-      if (
-        !sequence ||
-        score == null ||
-        isNaN(score) ||
-        !validSequenceRegex.test(sequence) ||
-        sequence.toUpperCase().includes("ATGC") ||
-        (sequence !== sequence.toUpperCase() &&
-          sequence !== sequence.toLowerCase())
-      ) {
-        return "Uploaded file mismatch !";
-      }
-    }
-
-    return "";
-  };
-
-  const repeatedSequences = (data: LabRow[]) => {
-    const seen = new Set<string>();
-    const repeated = new Set<string>();
-    data.forEach(({ sequence }) => {
-      const key = sequence.toUpperCase();
-      if (seen.has(key)) repeated.add(key);
-      seen.add(key);
-    });
-    return [...repeated];
   };
 
   const sourceNames = {
@@ -125,16 +114,7 @@ export default function UploadLabInput({
         .join(", "),
     );
 
-    let errorMessage = "";
-    const repeated = repeatedSequences(rows);
-    if (repeated.length > 0) {
-      errorMessage = `Duplicate sequences are not allowed: ${repeated.slice(0, 3).join(", ")}${repeated.length > 3 ? ` and ${repeated.length - 3} more` : ""}`;
-    } else if (rows.length < minimumSize) {
-      errorMessage = `Total sequences should match minimum training batch size !\nMinimum training batch size can be modify in Step-4 “Top Model”`;
-    }
-
-    setIsError({ isValidate: errorMessage === "", errorMessage });
-    setValue("lab_result", errorMessage === "" ? rows : []);
+    setValue("lab_result", rows, { shouldValidate: true });
   };
 
   const libraryRows = labResultForm.filter((row) => row.source === "library");
@@ -153,7 +133,6 @@ export default function UploadLabInput({
 
   useEffect(() => {
     if (file) {
-      console.log(file);
       const parseFile = async () => {
         try {
           const results = await new Promise<ParseResult<string[]>>(
@@ -176,9 +155,12 @@ export default function UploadLabInput({
             };
           });
 
-          const message = formatError(fileData);
+          const message = invalidRowsMessage(
+            fileData,
+            "Uploaded file mismatch !",
+          );
           if (message) {
-            setIsError({ isValidate: false, errorMessage: message });
+            setFileError(message);
           } else {
             const { rows, skipped } = stackRows(labResultForm, fileData);
             commit(rows, skipped);
@@ -197,9 +179,9 @@ export default function UploadLabInput({
     onClose: () => setManualInputVisible(false),
     onConfirm: (data) => {
       const rows: LabRow[] = data.map((row) => ({ ...row, source: "manual" }));
-      const message = formatError(rows);
+      const message = invalidRowsMessage(rows, "Uploaded file mismatch !");
       if (message) {
-        setIsError({ isValidate: false, errorMessage: message });
+        setFileError(message);
       } else {
         const stacked = stackRows(labResultForm, rows);
         commit(stacked.rows, stacked.skipped);
@@ -217,6 +199,9 @@ export default function UploadLabInput({
       setProteinVisible(false);
     },
   };
+
+  const errorMessage =
+    fileError || (errors.lab_result?.message as string | undefined) || "";
 
   const [isViewVisible, setViewVisible] = useState(false);
   const ViewLabResultProps: ViewLabResultOverlayProps = {
@@ -308,13 +293,13 @@ export default function UploadLabInput({
           <hr />
           <div className="relative space-y-8">
             <div className="flex justify-between space-x-5 place-items-center">
-              {!isError.isValidate ? (
+              {errorMessage ? (
                 <div className="text-error flex flex-row items-center space-x-[10px]">
                   <div>*</div>
                   <div
                     className="text-wrap"
                     dangerouslySetInnerHTML={{
-                      __html: isError.errorMessage.replace(/\n/g, "<br />"),
+                      __html: errorMessage.replace(/\n/g, "<br />"),
                     }}
                   ></div>
                 </div>

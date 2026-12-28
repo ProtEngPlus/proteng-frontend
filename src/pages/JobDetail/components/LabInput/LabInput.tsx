@@ -18,6 +18,11 @@ import { LabResult } from "../../../../commons/interfaces/Job.interface";
 import { LabRow } from "../../../../commons/interfaces/AssayType.interface";
 import { updateJobDetail } from "../../../../commons/api/job";
 import { stackRows } from "../../../../commons/utils/stackRows";
+import {
+  invalidRowsMessage,
+  minimumBatchSize,
+  TOO_FEW_MESSAGE,
+} from "../../../../commons/utils/labInput";
 
 export const exampleLabResult = [
   { sequence: "ASIQHFHW", score: 0.002914 },
@@ -51,7 +56,9 @@ export default function UploadLabInput({
   disable: boolean;
 }) {
   const { getValues } = useFormContext();
-  const minimumSize = getValues(`options.ridgecv.train_batch_sizes`)?.[0];
+  const minimumSize = minimumBatchSize(
+    getValues(`options.ridgecv.train_batch_sizes`),
+  );
   const labData: LabResult = getValues("lab_result");
   const inputProtein = getValues("input_protein");
   const labResult: LabRow[] | undefined = labData?.sequences?.map(
@@ -82,8 +89,6 @@ export default function UploadLabInput({
     setSkippedCount(skipped);
   };
 
-  const tooFewMessage = `Total sequences should match minimum training batch size !\nMinimum training batch size can be modify in Step-4 “Top Model”`;
-
   const handleButtonClick = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -99,27 +104,8 @@ export default function UploadLabInput({
   };
 
   const checkValidate = (data: { sequence: string; score: number }[]) => {
-    // Regular expression for valid amino acid sequences
-    const validSequenceRegex = /^(?!.*[BJOUXZ])[A-Z]+$/i;
-
-    for (const { sequence, score } of data) {
-      if (
-        !sequence ||
-        score == null ||
-        isNaN(score) ||
-        !validSequenceRegex.test(sequence) ||
-        sequence.toUpperCase().includes("ATGC") ||
-        (sequence !== sequence.toUpperCase() &&
-          sequence !== sequence.toLowerCase())
-      ) {
-        return {
-          isValidate: false,
-          errorMessage: "Uploaded file mismatch!",
-        };
-      }
-    }
-
-    return { isValidate: true, errorMessage: "" };
+    const message = invalidRowsMessage(data, "Uploaded file mismatch!");
+    return { isValidate: message === "", errorMessage: message };
   };
 
   useEffect(() => {
@@ -149,7 +135,7 @@ export default function UploadLabInput({
           const validation = checkValidate(fileData);
           const stacked = stackRows(labResultForm, fileData);
           if (validation.isValidate && stacked.rows.length < minimumSize) {
-            setIsError({ isValidate: false, errorMessage: tooFewMessage });
+            setIsError({ isValidate: false, errorMessage: TOO_FEW_MESSAGE });
           } else {
             setIsError(validation);
             if (validation.isValidate) {
@@ -173,7 +159,7 @@ export default function UploadLabInput({
       const validation = checkValidate(rows);
       const stacked = stackRows(labResultForm, rows);
       if (validation.isValidate && stacked.rows.length < minimumSize) {
-        setIsError({ isValidate: false, errorMessage: tooFewMessage });
+        setIsError({ isValidate: false, errorMessage: TOO_FEW_MESSAGE });
       } else {
         setIsError(validation);
         if (validation.isValidate) {
