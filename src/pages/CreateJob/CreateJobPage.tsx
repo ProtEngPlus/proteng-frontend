@@ -92,7 +92,18 @@ export default function CreateJobPage() {
       ...jobOption,
     },
   });
-  const { handleSubmit, reset } = form;
+  const {
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = form;
+  const labInputStep = stepsForCreateJob.indexOf("Upload Lab Input") + 1;
+  const labInputMessage =
+    step >= labInputStep
+      ? (errors.lab_result?.message as string | undefined)
+      : undefined;
+  const labInputBlocked = !!labInputMessage;
+  const labInputTitle = labInputMessage?.replace(/\n/g, " ");
 
   // generate initial job
   const initialJobOption = (job?: JobConfiguration, stepConfig?: number) => {
@@ -385,6 +396,8 @@ export default function CreateJobPage() {
                     buttonType="submit"
                     type="button"
                     text="Confirm"
+                    disabled={labInputBlocked}
+                    title={labInputTitle}
                     onClick={() => setIsConfirmVisible(true)}
                   />
                 ) : (
@@ -393,6 +406,8 @@ export default function CreateJobPage() {
                     id="handleNext"
                     buttonType="next"
                     text="Next"
+                    disabled={labInputBlocked}
+                    title={labInputTitle}
                     onClick={() => changeStep(step + 1)}
                   />
                 )}
