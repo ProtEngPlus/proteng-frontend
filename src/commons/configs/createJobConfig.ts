@@ -202,10 +202,11 @@ export const createJobConfig: CreateJobConfig = {
             id: "database",
             type: "dropdown",
             description:
-              "Database targeted for protein query. nr_cluster_seq (ClusteredNR) groups proteins that are over 90% identical into one representative, so searches finish much faster than nr",
+              "Database targeted for protein query. nr_cluster_seq (ClusteredNR) groups proteins that are over 90% identical into one representative, so searches finish much faster than nr. Swiss-Prot (local) is searched on our own machine instead of at NCBI, so it answers in seconds, but it is a smaller and curated database",
             dropdownItems: [
               { label: "ClusteredNR", value: "nr_cluster_seq" },
               { label: "nr", value: "nr" },
+              { label: "Swiss-Prot (local)", value: "local:swissprot" },
             ],
             default: "nr_cluster_seq",
             additionalValidation: {
