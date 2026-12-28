@@ -9,6 +9,20 @@ export const minimumBatchSize = (sizes: unknown): number => {
   return numbers.length > 0 ? Math.min(...numbers) : 0;
 };
 
+// the flat id exists once step 4 has been opened, before that only the nested default
+export const minimumBatchSizeFrom = (values: unknown): number => {
+  const form = (values ?? {}) as Record<string, unknown>;
+  const topModel = form["Top Model"] as
+    Record<string, Record<string, unknown>> | undefined;
+  const options = form["options"] as
+    Record<string, Record<string, unknown>> | undefined;
+  return minimumBatchSize(
+    form["train_batch_sizes"] ??
+      topModel?.["RidgeCV"]?.["train_batch_sizes"] ??
+      options?.["ridgecv"]?.["train_batch_sizes"],
+  );
+};
+
 // rows whose sequence or score cannot be used at all, they never reach the form
 export const invalidRowsMessage = (rows: LabRow[], message: string): string => {
   const validSequenceRegex = /^(?!.*[BJOUXZ])[A-Z]+$/i;
