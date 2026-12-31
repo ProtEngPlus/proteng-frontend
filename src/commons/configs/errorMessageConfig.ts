@@ -54,6 +54,25 @@ export const errorMessageRules: ErrorMessageRule[] = [
     action: "Upload the lab input for this job, then run the stage again.",
   },
   {
+    match: /needs at least \d+ lab sequences/i,
+    cause:
+      "The top model stage was stopped before it ran because RidgeCV cannot cross-validate this few lab sequences.",
+    action:
+      "Add more lab results in the Lab Input tab, then run the stage again.",
+  },
+  {
+    match: /training batch size to be at least \d+/i,
+    cause:
+      "The top model stage was stopped before it ran because a training batch holds too few samples to cross-validate.",
+    action: "Raise the training batch sizes, then run the stage again.",
+  },
+  {
+    match: /requires at least one train\/test split/i,
+    cause:
+      "The top model stage has fewer samples in a training batch than the folds it builds.",
+    action: "Add more lab results or raise the training batch sizes.",
+  },
+  {
     match: /cannot mutate up to \d+ positions/i,
     cause:
       "The mutation stage was asked for more positions than the chosen regions cover.",
