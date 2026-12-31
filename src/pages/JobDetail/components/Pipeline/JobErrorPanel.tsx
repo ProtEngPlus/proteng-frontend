@@ -1,5 +1,6 @@
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useMemo, useState } from "react";
+import JobErrorMessage from "../../../../commons/components/Job/JobErrorMessage/JobErrorMessage";
 import { ErrorLog, State } from "../../../../commons/interfaces/Job.interface";
 import {
   splitErrorLogs,
@@ -15,9 +16,9 @@ type JobErrorPanelProps = {
 function LogLine({ log, isWarning }: { log: ErrorLog; isWarning: boolean }) {
   return (
     <li className="space-y-0.5">
-      <p className="break-words whitespace-pre-wrap">
-        {isWarning ? stripWarningPrefix(log.content) : log.content}
-      </p>
+      <JobErrorMessage
+        content={isWarning ? stripWarningPrefix(log.content) : log.content}
+      />
       {log.timestamp && (
         <p className="text-xs text-pep-gray">{formatDate(log.timestamp)}</p>
       )}
@@ -65,11 +66,13 @@ export default function JobErrorPanel({
                 ? "This job reported a problem earlier"
                 : "Notes from this job"}
           </p>
-          <p className="break-words whitespace-pre-wrap">
-            {primaryIsWarning
-              ? stripWarningPrefix(latest.content)
-              : latest.content}
-          </p>
+          <JobErrorMessage
+            content={
+              primaryIsWarning
+                ? stripWarningPrefix(latest.content)
+                : latest.content
+            }
+          />
           {latest.timestamp && (
             <p className="text-xs opacity-80">{formatDate(latest.timestamp)}</p>
           )}

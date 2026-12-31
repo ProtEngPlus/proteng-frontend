@@ -14,6 +14,7 @@ import {
   EvaluationStateType,
 } from "../../../../commons/interfaces/Evaluation.interface";
 import { MutationResultInterface } from "../../../../commons/interfaces/Mutation.interface";
+import JobErrorMessage from "../../../../commons/components/Job/JobErrorMessage/JobErrorMessage";
 import Pagination from "../../../../commons/components/Pagination/Pagination";
 import PageNumberDropDown from "../MutationResults/Input/PageNumberDropDown";
 import { ProteinSequenceOverlay } from "../Overlay/ProteinSequenceOverlay";
@@ -352,7 +353,7 @@ export default function EvaluationResults({
           </div>
           {run.state === "FAILED" && run.error && (
             <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-error">
-              {run.error}
+              <JobErrorMessage content={run.error} />
             </div>
           )}
           <div className="relative overflow-auto rounded-xl border border-pep-gray-border shadow-table">
