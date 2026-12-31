@@ -51,6 +51,11 @@ import {
   labInputError,
   minimumBatchSizeFrom,
 } from "../../commons/utils/labInput";
+import {
+  hitCountError,
+  nSplitsFrom,
+  selectedHitCount,
+} from "../../commons/utils/hitCount";
 
 export default function CreateJobPage() {
   const navigate = useNavigate();
@@ -109,9 +114,16 @@ export default function CreateJobPage() {
   const labInputMessage =
     step >= labInputStep ? labInputError(labInputRows, labInputMinimum) : "";
   const labInputBlocked = labInputMessage !== "";
-  const labInputTitle = labInputBlocked
+  const representationStep =
+    stepsForCreateJob.indexOf("Protein Representation") + 1;
+  const hitCountMessage =
+    queryResult && step >= representationStep
+      ? hitCountError(nSplitsFrom(formValues), selectedHitCount(queryResult))
+      : "";
+  const stepBlocked = labInputBlocked || hitCountMessage !== "";
+  const blockedTitle = labInputBlocked
     ? labInputMessage.replace(/\n/g, " ")
-    : undefined;
+    : hitCountMessage || undefined;
 
   // generate initial job
   const initialJobOption = (job?: JobConfiguration, stepConfig?: number) => {
@@ -154,7 +166,7 @@ export default function CreateJobPage() {
     setStep(step - 1);
   };
   const changeStep = (nextStep: number) => {
-    if (labInputBlocked) return;
+    if (stepBlocked) return;
     handleSubmit(() => {
       if (nextStep <= stepsForCreateJob.length) {
         setStep(nextStep);
@@ -390,6 +402,11 @@ export default function CreateJobPage() {
                 />
               )}
 
+              {hitCountMessage && (
+                <div className="rounded-lg border border-error bg-red-50 px-5 py-4 text-sm text-error">
+                  {hitCountMessage}
+                </div>
+              )}
               {/* ------------------- Button for each step ---------------------- */}
               <div className="flex justify-between gap-2 py-5">
                 <Button
@@ -405,8 +422,8 @@ export default function CreateJobPage() {
                     buttonType="submit"
                     type="button"
                     text="Confirm"
-                    disabled={labInputBlocked}
-                    title={labInputTitle}
+                    disabled={stepBlocked}
+                    title={blockedTitle}
                     onClick={() => setIsConfirmVisible(true)}
                   />
                 ) : (
@@ -415,8 +432,8 @@ export default function CreateJobPage() {
                     id="handleNext"
                     buttonType="next"
                     text="Next"
-                    disabled={labInputBlocked}
-                    title={labInputTitle}
+                    disabled={stepBlocked}
+                    title={blockedTitle}
                     onClick={() => changeStep(step + 1)}
                   />
                 )}
