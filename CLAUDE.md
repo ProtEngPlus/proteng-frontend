@@ -15,10 +15,11 @@ Web client of ProtEngPlus (React, TypeScript, Vite, Tailwind, MUI). It talks onl
 - `src/pages/<Page>/` one folder per page; page-only components live under it. Shared components are in `src/commons/components/`.
 - `src/routes/router.tsx` routes. `src/commons/api/` calls to bff. `src/commons/interfaces/` API types. `src/commons/hooks/useAuth.ts` and `src/commons/providers/AuthProvider.tsx` auth state.
 - `src/commons/configs/createJobConfig.ts` defines the pipeline steps, tools and their parameters; the Create Job form is generated from it. See `docs/pipeline-config.md`.
+- `src/commons/configs/errorMessageConfig.ts` maps a raw stage error to a cause and a next step; `JobErrorMessage` renders the match and keeps the raw text behind a toggle. A message with no rule shows raw, so add a rule instead of rewording the error in a component.
 
 ## Things that break
 
-- Tool names are lowercased and sent as the job's tool; conductor builds the RabbitMQ routing key `<stage>.<tool>` from them. A tool name that no ML service listens for makes the job hang silently.
+- Tool names are lowercased and sent as the job's tool; conductor builds the RabbitMQ routing key `<stage>.<tool>` from them. A tool name that no ML service listens for fails the job with a reason on `dev`, where conductor knows the queue of every stage, but still hangs silently on production until that change is released.
 - `percent` parameters render as percentage inputs; do not use them for non-percentage fields (BLB2 is an existing case).
 - `VITE_*` changes need a restart of the dev server; dev and production get them from `build-args` in `.github/workflows/build-push.yaml`.
 - Markdown is formatted by prettier on commit; write docs so `prettier --check` passes.
