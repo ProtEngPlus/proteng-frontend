@@ -36,6 +36,7 @@ import {
   ErrorOverlayProps,
 } from "../../commons/components/ModalOverlay/ErrorOverlay";
 import { getAllQueryResults } from "../../commons/api/queryResult";
+import { checkLabResultFolds } from "../../commons/utils/foldCount";
 import { checkSelectedHitCount } from "../../commons/utils/hitCount";
 
 export default function JobDetailPage() {
@@ -187,6 +188,13 @@ export default function JobDetailPage() {
       if (job.stage_id === 1) {
         const selectedHits = await countSelectedHits(job.id);
         const reason = checkSelectedHitCount(job.options, selectedHits);
+        if (reason) {
+          setRunErrorMessage(reason);
+          return;
+        }
+      }
+      if (job.stage_id === 2) {
+        const reason = checkLabResultFolds(job.options, job.lab_result.total);
         if (reason) {
           setRunErrorMessage(reason);
           return;
