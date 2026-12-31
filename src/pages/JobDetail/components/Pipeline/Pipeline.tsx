@@ -22,6 +22,7 @@ import {
   SuccessOverlay,
   SuccessOverlayProps,
 } from "../../../../commons/components/ModalOverlay/SuccessOverlay";
+import JobErrorPanel from "./JobErrorPanel";
 import ProteinQuery from "./JobDetailForm/ProteinQuery";
 import ProteinRepresentation from "./JobDetailForm/ProteinRepresentation";
 import TopModel from "./JobDetailForm/TopModel";
@@ -510,6 +511,7 @@ export default function Pipeline({
                   Error: No Lab Input Uploaded yet, Please upload your lab input
                 </div>
               )}
+            <JobErrorPanel state={job.state} errorLogs={job.error_logs} />
             <Stepper
               state={job.state}
               currentStep={currentStep}

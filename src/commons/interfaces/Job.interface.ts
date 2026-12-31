@@ -20,6 +20,11 @@ export type LabResult = {
   sources?: ("upload" | "manual" | "library")[];
 };
 
+export type ErrorLog = {
+  content: string;
+  timestamp: string;
+};
+
 export type OptionValue =
   string | string[] | number | number[] | number[][] | boolean | undefined;
 
@@ -44,7 +49,7 @@ export interface JobInterface {
   is_notification_on: boolean;
   run_type: RunType;
   artifact: Record<string, object> | null;
-  error_logs: string[];
+  error_logs: ErrorLog[];
   run_time?: Record<string, { start_time: string; end_time: string }>;
   created_at: string;
   updated_at: string;
