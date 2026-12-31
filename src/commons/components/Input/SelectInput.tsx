@@ -98,7 +98,7 @@ export default function SelectInput({
                 "border-pep-blue": isOpen,
                 "!cursor-not-allowed !bg-disabled !border-disabled !text-label":
                   disabled,
-                "h-10 pt-1.5 pr-1.5": formatInput === 2,
+                "min-h-10 py-1.5 pr-1.5": formatInput === 2,
               },
               className,
             )}
