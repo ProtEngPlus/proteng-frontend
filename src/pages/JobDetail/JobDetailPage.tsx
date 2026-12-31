@@ -31,6 +31,12 @@ import MutationResults from "./components/MutationResults/MutationResults";
 import { defaultPipeline } from "../../commons/configs/createJobConfig";
 import WetLabResults from "./components/WetLabResults/WetLabResults";
 import EvaluationResults from "./components/EvaluationResults/EvaluationResults";
+import {
+  ErrorOverlay,
+  ErrorOverlayProps,
+} from "../../commons/components/ModalOverlay/ErrorOverlay";
+import { getAllQueryResults } from "../../commons/api/queryResult";
+import { checkSelectedHitCount } from "../../commons/utils/hitCount";
 
 export default function JobDetailPage() {
   const navigate = useNavigate();
@@ -40,6 +46,7 @@ export default function JobDetailPage() {
   const [isEditPipeline, setIsEditPipeline] = useState(false);
   const [wetLabVisit, setWetLabVisit] = useState(0);
   const [evaluationVisit, setEvaluationVisit] = useState(0);
+  const [runErrorMessage, setRunErrorMessage] = useState<string | null>(null);
 
   const form = useForm();
   const { watch } = form;
@@ -165,15 +172,46 @@ export default function JobDetailPage() {
     title: "The Job Delete Successfully",
   };
 
+  // the representation stage is the one that folds the selected hits
+  const countSelectedHits = async (jobId: string) => {
+    const response = await getAllQueryResults({
+      job_id: jobId,
+      is_selected: true,
+    });
+    return response.data?.[0]?.result?.length ?? 0;
+  };
+
   const handleRunJob = async () => {
-    if (job) {
+    if (!job) return;
+    try {
+      if (job.stage_id === 1) {
+        const selectedHits = await countSelectedHits(job.id);
+        const reason = checkSelectedHitCount(job.options, selectedHits);
+        if (reason) {
+          setRunErrorMessage(reason);
+          return;
+        }
+      }
       await runJob(job.id);
       fetchJob();
+    } catch (error) {
+      console.error("Failed to run job:", error);
     }
+  };
+
+  const RunErrorProps: ErrorOverlayProps = {
+    id: "run-job-blocked",
+    onClose: () => setRunErrorMessage(null),
+    title: "This job cannot run yet",
+    message: runErrorMessage ?? "",
   };
   return (
     <FormProvider {...form}>
       <DeleteOverlay deleteProps={DeleteProps} isVisible={isDeleteVisible} />
+      <ErrorOverlay
+        errorProps={RunErrorProps}
+        isVisible={runErrorMessage !== null}
+      />
       <SuccessOverlay
         successProps={DeleteSuccessProps}
         isVisible={isDeleteSuccessVisible}
