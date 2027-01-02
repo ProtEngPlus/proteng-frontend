@@ -13,11 +13,18 @@ import {
 import DownloadCSVButton from "../../../../commons/components/Button/DownloadCSVButton";
 import { UploadInputTemplate } from "../../../CreateJob/services/UploadInputTemplate";
 import { LabInputTable } from "../../../../commons/components/CreateJob/UploadLabInput/LabInputTable";
+import LibraryPickerModal from "../../../../commons/components/CreateJob/UploadLabInput/LibraryPickerModal";
 import Button from "../../../../commons/components/Button/Button";
 import { LabResult } from "../../../../commons/interfaces/Job.interface";
 import { LabRow } from "../../../../commons/interfaces/AssayType.interface";
 import { updateJobDetail } from "../../../../commons/api/job";
 import { stackRows } from "../../../../commons/utils/stackRows";
+import {
+  invalidRowsMessage,
+  minimumBatchSize,
+  TOO_FEW_MESSAGE,
+} from "../../../../commons/utils/labInput";
+import { objectIdOrEmpty } from "../../../../commons/utils/objectId";
 
 export const exampleLabResult = [
   { sequence: "ASIQHFHW", score: 0.002914 },
@@ -51,8 +58,11 @@ export default function UploadLabInput({
   disable: boolean;
 }) {
   const { getValues } = useFormContext();
-  const minimumSize = getValues(`options.ridgecv.train_batch_sizes`)?.[0];
+  const minimumSize = minimumBatchSize(
+    getValues(`options.ridgecv.train_batch_sizes`),
+  );
   const labData: LabResult = getValues("lab_result");
+  const assayTypeId = objectIdOrEmpty(getValues("assay_type_id"));
   const inputProtein = getValues("input_protein");
   const labResult: LabRow[] | undefined = labData?.sequences?.map(
     (sequence, index) => ({
@@ -73,16 +83,25 @@ export default function UploadLabInput({
   });
   const [skippedCount, setSkippedCount] = useState(0);
 
+  const savedLibraryIds = useRef<string[]>(
+    getValues("library_result_ids") ?? [],
+  );
+
+  const libraryIdsOf = (rows: LabRow[]) => {
+    const picked = rows
+      .map((row) => row.library_result_id)
+      .filter((value): value is string => !!value);
+    return [...new Set([...savedLibraryIds.current, ...picked])];
+  };
+
   const saveRows = async (rows: LabRow[], skipped: number) => {
     await updateJobDetail(id, {
       lab_result: toLabResult(rows),
-      library_result_ids: getValues("library_result_ids") ?? [],
+      library_result_ids: libraryIdsOf(rows),
     });
     setLabResultForm(rows);
     setSkippedCount(skipped);
   };
-
-  const tooFewMessage = `Total sequences should match minimum training batch size !\nMinimum training batch size can be modify in Step-4 “Top Model”`;
 
   const handleButtonClick = () => {
     if (fileInputRef.current) {
@@ -99,27 +118,8 @@ export default function UploadLabInput({
   };
 
   const checkValidate = (data: { sequence: string; score: number }[]) => {
-    // Regular expression for valid amino acid sequences
-    const validSequenceRegex = /^(?!.*[BJOUXZ])[A-Z]+$/i;
-
-    for (const { sequence, score } of data) {
-      if (
-        !sequence ||
-        score == null ||
-        isNaN(score) ||
-        !validSequenceRegex.test(sequence) ||
-        sequence.toUpperCase().includes("ATGC") ||
-        (sequence !== sequence.toUpperCase() &&
-          sequence !== sequence.toLowerCase())
-      ) {
-        return {
-          isValidate: false,
-          errorMessage: "Uploaded file mismatch!",
-        };
-      }
-    }
-
-    return { isValidate: true, errorMessage: "" };
+    const message = invalidRowsMessage(data, "Uploaded file mismatch!");
+    return { isValidate: message === "", errorMessage: message };
   };
 
   useEffect(() => {
@@ -149,7 +149,7 @@ export default function UploadLabInput({
           const validation = checkValidate(fileData);
           const stacked = stackRows(labResultForm, fileData);
           if (validation.isValidate && stacked.rows.length < minimumSize) {
-            setIsError({ isValidate: false, errorMessage: tooFewMessage });
+            setIsError({ isValidate: false, errorMessage: TOO_FEW_MESSAGE });
           } else {
             setIsError(validation);
             if (validation.isValidate) {
@@ -173,7 +173,7 @@ export default function UploadLabInput({
       const validation = checkValidate(rows);
       const stacked = stackRows(labResultForm, rows);
       if (validation.isValidate && stacked.rows.length < minimumSize) {
-        setIsError({ isValidate: false, errorMessage: tooFewMessage });
+        setIsError({ isValidate: false, errorMessage: TOO_FEW_MESSAGE });
       } else {
         setIsError(validation);
         if (validation.isValidate) {
@@ -182,6 +182,26 @@ export default function UploadLabInput({
       }
       setManualInputVisible(false);
     },
+  };
+
+  const pickedLibraryRows = labResultForm.filter(
+    (row) => row.library_result_id,
+  );
+  const keptRows = labResultForm.filter((row) => !row.library_result_id);
+  const takenSequences = new Set(
+    keptRows.map((row) => row.sequence.toUpperCase()),
+  );
+
+  const [isLibraryVisible, setLibraryVisible] = useState(false);
+  const confirmLibraryRows = async (rows: LabRow[]) => {
+    setLibraryVisible(false);
+    const next = [...keptRows, ...rows];
+    if (next.length < minimumSize) {
+      setIsError({ isValidate: false, errorMessage: TOO_FEW_MESSAGE });
+      return;
+    }
+    setIsError({ isValidate: true, errorMessage: "" });
+    await saveRows(next, 0);
   };
 
   const [isProteinVisible, setProteinVisible] = useState(false);
@@ -202,6 +222,14 @@ export default function UploadLabInput({
         setProteinVisible={setProteinVisible}
         isVisible={isManualInputVisible}
         manualInputProps={ManualInputProps}
+      />
+      <LibraryPickerModal
+        isVisible={isLibraryVisible}
+        assayTypeId={assayTypeId}
+        takenSequences={takenSequences}
+        selected={pickedLibraryRows}
+        onClose={() => setLibraryVisible(false)}
+        onConfirm={confirmLibraryRows}
       />
       <div className="space-y-11 rounded-lg border border-pep-gray-border px-6 py-8">
         {/*------------------------------------ Lab Input Template ----------------------------------*/}
@@ -303,6 +331,22 @@ export default function UploadLabInput({
                     icon="material-symbols-light:keyboard-external-input-rounded"
                     className="size-5"
                   />
+                </Button>
+
+                {/* -------------------------------------From Library Button----------------------------------------- */}
+                <Button
+                  id="upload-lab-input-library"
+                  type="button"
+                  buttonType="submit"
+                  text="From Library"
+                  title={
+                    assayTypeId ? undefined : "This job has no assay score type"
+                  }
+                  className="w-fit font-normal inline-flex items-center whitespace-nowrap place-content-center text-center gap-2 !px-2"
+                  disabled={disable || !assayTypeId}
+                  onClick={() => setLibraryVisible(true)}
+                >
+                  <Icon icon="ph:books" className="size-5" />
                 </Button>
               </div>
             </div>

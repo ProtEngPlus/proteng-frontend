@@ -40,9 +40,22 @@ import {
   SuccessOverlayProps,
 } from "../../commons/components/ModalOverlay/SuccessOverlay";
 import { createJob } from "../../commons/api/job";
+import { objectIdOrEmpty } from "../../commons/utils/objectId";
 import { QueryResult } from "../../commons/interfaces/QueryResult.interface";
 import { getAllQueryResults } from "../../commons/api/queryResult";
-import { LabSource } from "../../commons/interfaces/AssayType.interface";
+import {
+  LabRow,
+  LabSource,
+} from "../../commons/interfaces/AssayType.interface";
+import {
+  labInputError,
+  minimumBatchSizeFrom,
+} from "../../commons/utils/labInput";
+import {
+  hitCountError,
+  nSplitsFrom,
+  selectedHitCount,
+} from "../../commons/utils/hitCount";
 
 export default function CreateJobPage() {
   const navigate = useNavigate();
@@ -93,6 +106,24 @@ export default function CreateJobPage() {
     },
   });
   const { handleSubmit, reset } = form;
+  const labInputStep = stepsForCreateJob.indexOf("Upload Lab Input") + 1;
+  const formValues = form.watch();
+  const labInputRows = (formValues.lab_result ?? []) as LabRow[];
+  const labInputMinimum = minimumBatchSizeFrom(formValues);
+  // blocks every step from the lab input step on, a batch size raised later invalidates it too
+  const labInputMessage =
+    step >= labInputStep ? labInputError(labInputRows, labInputMinimum) : "";
+  const labInputBlocked = labInputMessage !== "";
+  const representationStep =
+    stepsForCreateJob.indexOf("Protein Representation") + 1;
+  const hitCountMessage =
+    queryResult && step >= representationStep
+      ? hitCountError(nSplitsFrom(formValues), selectedHitCount(queryResult))
+      : "";
+  const stepBlocked = labInputBlocked || hitCountMessage !== "";
+  const blockedTitle = labInputBlocked
+    ? labInputMessage.replace(/\n/g, " ")
+    : hitCountMessage || undefined;
 
   // generate initial job
   const initialJobOption = (job?: JobConfiguration, stepConfig?: number) => {
@@ -118,7 +149,7 @@ export default function CreateJobPage() {
         ...data.initialJobOption,
         input_protein_field: data.initialJobDetail.input_protein,
         initial_input_protein: data.initialJobDetail.input_protein,
-        assay_type_id: job.assay_type_id ?? "",
+        assay_type_id: objectIdOrEmpty(job.assay_type_id),
         file_name: job.lab_result.total > 0 ? "recent_lab_result" : "",
       });
 
@@ -135,6 +166,7 @@ export default function CreateJobPage() {
     setStep(step - 1);
   };
   const changeStep = (nextStep: number) => {
+    if (stepBlocked) return;
     handleSubmit(() => {
       if (nextStep <= stepsForCreateJob.length) {
         setStep(nextStep);
@@ -249,7 +281,7 @@ export default function CreateJobPage() {
         options: option,
         lab_result: labResult,
         ...otherDetails,
-        assay_type_id: otherDetails.assay_type_id ?? "",
+        assay_type_id: objectIdOrEmpty(otherDetails.assay_type_id),
         library_result_ids: libraryResultIds,
         meta: meta,
         query_result: initialStep > 1 && queryResult ? queryResult : undefined,
@@ -370,6 +402,11 @@ export default function CreateJobPage() {
                 />
               )}
 
+              {hitCountMessage && (
+                <div className="rounded-lg border border-error bg-red-50 px-5 py-4 text-sm text-error">
+                  {hitCountMessage}
+                </div>
+              )}
               {/* ------------------- Button for each step ---------------------- */}
               <div className="flex justify-between gap-2 py-5">
                 <Button
@@ -385,6 +422,8 @@ export default function CreateJobPage() {
                     buttonType="submit"
                     type="button"
                     text="Confirm"
+                    disabled={stepBlocked}
+                    title={blockedTitle}
                     onClick={() => setIsConfirmVisible(true)}
                   />
                 ) : (
@@ -393,6 +432,8 @@ export default function CreateJobPage() {
                     id="handleNext"
                     buttonType="next"
                     text="Next"
+                    disabled={stepBlocked}
+                    title={blockedTitle}
                     onClick={() => changeStep(step + 1)}
                   />
                 )}

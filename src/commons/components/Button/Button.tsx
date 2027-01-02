@@ -27,7 +27,7 @@ export default function Button({
       "font-light bg-white hover:bg-blue-50 text-black hover:text-pep-blue border border-pep-gray-border disabled:hover:bg-white disabled:hover:text-black",
     delete:
       "font-medium bg-red-500 hover:bg-red-700 text-white disabled:hover:bg-red-500",
-    next: "bg-pep-orange text-white",
+    next: "bg-pep-orange text-white disabled:opacity-50",
   };
 
   return (

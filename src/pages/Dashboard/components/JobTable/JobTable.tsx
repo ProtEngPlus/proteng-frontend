@@ -12,6 +12,12 @@ import {
   SuccessOverlay,
   SuccessOverlayProps,
 } from "../../../../commons/components/ModalOverlay/SuccessOverlay";
+import {
+  ErrorOverlay,
+  ErrorOverlayProps,
+} from "../../../../commons/components/ModalOverlay/ErrorOverlay";
+import { getAllQueryResults } from "../../../../commons/api/queryResult";
+import { checkSelectedHitCount } from "../../../../commons/utils/hitCount";
 import { deleteJob, runJob } from "../../../../commons/api/job";
 import Stepper from "./Stepper";
 import { useNavigate } from "react-router-dom";
@@ -75,9 +81,33 @@ export default function JobTable({
   };
 
   // run job
+  const [runErrorMessage, setRunErrorMessage] = useState<string | null>(null);
+  const RunErrorProps: ErrorOverlayProps = {
+    id: "run-job-blocked",
+    onClose: () => setRunErrorMessage(null),
+    title: "This job cannot run yet",
+    message: runErrorMessage ?? "",
+  };
+
   const handleRunJob = async (job: JobInterface) => {
-    await runJob(job.id);
-    refresh();
+    try {
+      if (job.stage_id === 1) {
+        const response = await getAllQueryResults({
+          job_id: job.id,
+          is_selected: true,
+        });
+        const selectedHits = response.data?.[0]?.result?.length ?? 0;
+        const reason = checkSelectedHitCount(job.options, selectedHits);
+        if (reason) {
+          setRunErrorMessage(reason);
+          return;
+        }
+      }
+      await runJob(job.id);
+      refresh();
+    } catch (error) {
+      console.error("Failed to run job:", error);
+    }
   };
 
   //for pagination
@@ -106,6 +136,10 @@ export default function JobTable({
   return (
     <div>
       <DeleteOverlay isVisible={isDeleteVisible} deleteProps={DeleteProps} />
+      <ErrorOverlay
+        errorProps={RunErrorProps}
+        isVisible={runErrorMessage !== null}
+      />
       <SuccessOverlay
         successProps={DeleteSuccessProps}
         isVisible={isDeleteSuccessVisible}

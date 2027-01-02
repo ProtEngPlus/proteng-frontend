@@ -22,6 +22,7 @@ import {
   SuccessOverlay,
   SuccessOverlayProps,
 } from "../../../../commons/components/ModalOverlay/SuccessOverlay";
+import JobErrorPanel from "./JobErrorPanel";
 import ProteinQuery from "./JobDetailForm/ProteinQuery";
 import ProteinRepresentation from "./JobDetailForm/ProteinRepresentation";
 import TopModel from "./JobDetailForm/TopModel";
@@ -92,6 +93,7 @@ export default function Pipeline({
     buildPipeline(job.meta),
   );
   const [queryResult, setQueryResult] = useState<QueryResult>();
+  const [editSessionKey, setEditSessionKey] = useState(0);
 
   useEffect(() => {
     setPipeline(buildPipeline(job.meta));
@@ -122,20 +124,40 @@ export default function Pipeline({
   }, [currentStep, pipeline]);
 
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+  const [isSavingJob, setIsSavingJob] = useState(false);
+  const [saveJobError, setSaveJobError] = useState("");
   const ConfirmProps: ConfirmOverlayProps = {
     id: "confirm-update-job",
     onClose: () => {
+      if (isSavingJob) return;
+      setSaveJobError("");
       setIsConfirmVisible(false);
     },
     onConfirm: async () => {
+      if (isSavingJob) return;
       await handleJobUpdate();
       fetchJob();
     },
-    title: "Do you want to confirm edit?",
-    message: "You made changes to this job configuration.",
+    title: "Save these changes to the job?",
+    message:
+      "This replaces the saved configuration of this job. Results that already exist stay as they are until you run the job again.",
+    confirmText: "Save",
+    isSubmitting: isSavingJob,
+    errorMessage: saveJobError,
+  };
+
+  const handleCancelEdit = () => {
+    setSaveJobError("");
+    setIsEditPipeline(false);
+    setPipeline(buildPipeline(job.meta));
+    setQueryResult(undefined);
+    setEditSessionKey((key) => key + 1);
+    fetchJob();
   };
 
   const handleJobUpdate = async () => {
+    setIsSavingJob(true);
+    setSaveJobError("");
     try {
       if (currentStep == 0 && job.stage_id == 1 && queryResult) {
         await updateQueryResult(queryResult.id, queryResult);
@@ -191,7 +213,12 @@ export default function Pipeline({
       setIsConfirmVisible(false);
       setIsSuccessVisible(true);
     } catch (error) {
+      setSaveJobError(
+        "Saving failed, so the job keeps its previous configuration. Try again, and tell the team if it keeps failing.",
+      );
       console.error("Failed to update job:", error);
+    } finally {
+      setIsSavingJob(false);
     }
   };
 
@@ -510,6 +537,7 @@ export default function Pipeline({
                   Error: No Lab Input Uploaded yet, Please upload your lab input
                 </div>
               )}
+            <JobErrorPanel state={job.state} errorLogs={job.error_logs} />
             <Stepper
               state={job.state}
               currentStep={currentStep}
@@ -528,7 +556,9 @@ export default function Pipeline({
         <div className="rounded-lg border border-pep-gray-border px-6 py-8">
           {currentStep === 0 && (
             <ProteinQuery
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               currentStep={currentStep}
               disable={job.stage_id > 0}
               handleChange={() =>
@@ -547,7 +577,9 @@ export default function Pipeline({
           )}
           {currentStep === 1 && (
             <ProteinRepresentation
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
@@ -566,7 +598,9 @@ export default function Pipeline({
           )}
           {currentStep === 2 && (
             <TopModel
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
@@ -585,7 +619,9 @@ export default function Pipeline({
           )}
           {currentStep === 3 && (
             <Mutation
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
