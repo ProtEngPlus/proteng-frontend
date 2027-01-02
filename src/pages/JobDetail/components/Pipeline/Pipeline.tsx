@@ -123,20 +123,31 @@ export default function Pipeline({
   }, [currentStep, pipeline]);
 
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+  const [isSavingJob, setIsSavingJob] = useState(false);
+  const [saveJobError, setSaveJobError] = useState("");
   const ConfirmProps: ConfirmOverlayProps = {
     id: "confirm-update-job",
     onClose: () => {
+      if (isSavingJob) return;
+      setSaveJobError("");
       setIsConfirmVisible(false);
     },
     onConfirm: async () => {
+      if (isSavingJob) return;
       await handleJobUpdate();
       fetchJob();
     },
-    title: "Do you want to confirm edit?",
-    message: "You made changes to this job configuration.",
+    title: "Save these changes to the job?",
+    message:
+      "This replaces the saved configuration of this job. Results that already exist stay as they are until you run the job again.",
+    confirmText: "Save changes",
+    isSubmitting: isSavingJob,
+    errorMessage: saveJobError,
   };
 
   const handleJobUpdate = async () => {
+    setIsSavingJob(true);
+    setSaveJobError("");
     try {
       if (currentStep == 0 && job.stage_id == 1 && queryResult) {
         await updateQueryResult(queryResult.id, queryResult);
@@ -192,7 +203,12 @@ export default function Pipeline({
       setIsConfirmVisible(false);
       setIsSuccessVisible(true);
     } catch (error) {
+      setSaveJobError(
+        "Saving failed, so the job keeps its previous configuration. Try again, and tell the team if it keeps failing.",
+      );
       console.error("Failed to update job:", error);
+    } finally {
+      setIsSavingJob(false);
     }
   };
 
