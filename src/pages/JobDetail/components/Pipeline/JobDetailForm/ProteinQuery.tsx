@@ -90,6 +90,7 @@ export default function ProteinQuery({
         onEdit={isEdit}
         onEditChange={handleChange}
         onCancelEdit={onCancelEdit}
+        disabled={disable}
         isJobDetail={true}
         runTime={
           stageId > 0 && getValues("run_time.query")

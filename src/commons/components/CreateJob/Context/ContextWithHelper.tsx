@@ -27,6 +27,7 @@ export default function ContextWithHelperText({
   disabled?: boolean;
 }) {
   const [isRead, setRead] = useState(false);
+  const lockedHint = `This step has already run. Use the Save Job's Configuration button to try other settings in a new job.`;
 
   return (
     <div className="space-y-6 font-light">
@@ -65,17 +66,23 @@ export default function ContextWithHelperText({
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => {
-                    if (!disabled && onEditChange) onEditChange();
-                  }}
-                  className="flex items-center gap-x-2 rounded-md border border-pep-gray-border px-4 py-1.5 hover:bg-blue-50 hover:text-pep-blue disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <img src={editIcon} alt="" className="size-5" />
-                  Edit
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    title={disabled ? lockedHint : undefined}
+                    onClick={() => {
+                      if (!disabled && onEditChange) onEditChange();
+                    }}
+                    className="flex items-center gap-x-2 rounded-md border border-pep-gray-border px-4 py-1.5 hover:bg-blue-50 hover:text-pep-blue disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <img src={editIcon} alt="" className="size-5" />
+                    Edit
+                  </button>
+                  {disabled && (
+                    <span className="text-sm text-pep-gray">{lockedHint}</span>
+                  )}
+                </>
               )}
             </div>
           ) : (
