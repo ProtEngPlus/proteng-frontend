@@ -17,6 +17,7 @@ interface Props {
   stageId: number;
   currentStep: number;
   handleChange: () => void;
+  onCancelEdit: () => void;
   disable: boolean;
   jobConfig: {
     formatInput: number;
@@ -32,6 +33,7 @@ export default function ProteinRepresentation({
   stageId,
   currentStep,
   handleChange,
+  onCancelEdit,
   disable,
   jobConfig,
   pipeline,
@@ -69,6 +71,7 @@ export default function ProteinRepresentation({
         isConclusion={true}
         onEdit={isEdit}
         onEditChange={handleChange}
+        onCancelEdit={onCancelEdit}
         disabled={disable}
         isJobDetail={true}
         runTime={

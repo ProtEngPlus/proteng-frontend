@@ -22,6 +22,7 @@ interface Props {
   stageId: number;
   state: State;
   handleChange: () => void;
+  onCancelEdit: () => void;
   disable: boolean;
   jobConfig: {
     formatInput: number;
@@ -40,6 +41,7 @@ export default function ProteinQuery({
   stageId,
   state,
   handleChange,
+  onCancelEdit,
   disable,
   jobConfig,
   pipeline,
@@ -87,6 +89,7 @@ export default function ProteinQuery({
         isConclusion={true}
         onEdit={isEdit}
         onEditChange={handleChange}
+        onCancelEdit={onCancelEdit}
         isJobDetail={true}
         runTime={
           stageId > 0 && getValues("run_time.query")

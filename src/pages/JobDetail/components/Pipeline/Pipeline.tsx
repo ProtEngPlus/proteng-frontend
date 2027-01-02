@@ -93,6 +93,7 @@ export default function Pipeline({
     buildPipeline(job.meta),
   );
   const [queryResult, setQueryResult] = useState<QueryResult>();
+  const [editSessionKey, setEditSessionKey] = useState(0);
 
   useEffect(() => {
     setPipeline(buildPipeline(job.meta));
@@ -140,9 +141,18 @@ export default function Pipeline({
     title: "Save these changes to the job?",
     message:
       "This replaces the saved configuration of this job. Results that already exist stay as they are until you run the job again.",
-    confirmText: "Save changes",
+    confirmText: "Save",
     isSubmitting: isSavingJob,
     errorMessage: saveJobError,
+  };
+
+  const handleCancelEdit = () => {
+    setSaveJobError("");
+    setIsEditPipeline(false);
+    setPipeline(buildPipeline(job.meta));
+    setQueryResult(undefined);
+    setEditSessionKey((key) => key + 1);
+    fetchJob();
   };
 
   const handleJobUpdate = async () => {
@@ -546,7 +556,9 @@ export default function Pipeline({
         <div className="rounded-lg border border-pep-gray-border px-6 py-8">
           {currentStep === 0 && (
             <ProteinQuery
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               currentStep={currentStep}
               disable={job.stage_id > 0}
               handleChange={() =>
@@ -565,7 +577,9 @@ export default function Pipeline({
           )}
           {currentStep === 1 && (
             <ProteinRepresentation
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
@@ -584,7 +598,9 @@ export default function Pipeline({
           )}
           {currentStep === 2 && (
             <TopModel
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
@@ -603,7 +619,9 @@ export default function Pipeline({
           )}
           {currentStep === 3 && (
             <Mutation
+              key={editSessionKey}
               isEdit={isEditPipeline}
+              onCancelEdit={handleCancelEdit}
               stageId={job.stage_id}
               currentStep={currentStep}
               disable={
