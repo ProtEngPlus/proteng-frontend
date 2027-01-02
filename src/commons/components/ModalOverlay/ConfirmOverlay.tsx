@@ -7,6 +7,9 @@ export type ConfirmOverlayProps = {
   onConfirm: () => void;
   title: string;
   message: string;
+  confirmText?: string;
+  isSubmitting?: boolean;
+  errorMessage?: string;
 };
 
 export function ConfirmOverlay({
@@ -16,7 +19,31 @@ export function ConfirmOverlay({
   isVisible: boolean;
   confirmProps: ConfirmOverlayProps;
 }) {
-  const { id, onClose, onConfirm, title, message } = confirmProps;
+  const {
+    id,
+    onClose,
+    onConfirm,
+    title,
+    message,
+    confirmText = "Confirm",
+    isSubmitting = false,
+    errorMessage = "",
+  } = confirmProps;
+
+  useEffect(() => {
+    if (!isVisible) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isVisible, isSubmitting, onClose]);
 
   useEffect(() => {
     if (isVisible) {
@@ -35,14 +62,24 @@ export function ConfirmOverlay({
     isVisible && (
       <div
         id={`confirm-modal-${id}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`confirm-title-${id}`}
         tabIndex={-1}
         className="fixed top-0 right-0 left-0 z-50 flex justify-center items-center w-full h-full bg-gray-900/50 scroll"
       >
         <div className="modal-container max-w-[530px] w-fit bg-white opacity-100 border border-pep-gray-border rounded-lg px-8 py-5 space-y-11 m-auto shadow-dropShadow z-[100] text-center">
           <div className="modal-content">
-            <h1 className="leading-loose ">{title}</h1>
+            <h1 id={`confirm-title-${id}`} className="leading-loose ">
+              {title}
+            </h1>
             <div className="bg-pep-blue rounded-md w-[90px] h-[3px] mx-auto mb-6" />
             <label className="font-light text-sm leading-6">{message}</label>
+            {errorMessage && (
+              <p className="mt-4 font-light text-sm leading-6 text-error">
+                {errorMessage}
+              </p>
+            )}
           </div>
           <div className="flex flex-row space-x-4 place-content-center">
             <Button
@@ -50,6 +87,7 @@ export function ConfirmOverlay({
               type="button"
               buttonType="cancel"
               text="Cancel"
+              disabled={isSubmitting}
               className="w-[190px] min-w-fit"
               onClick={onClose}
             />
@@ -57,7 +95,8 @@ export function ConfirmOverlay({
               id="confirm"
               type="button"
               buttonType="submit"
-              text="Confirm"
+              text={isSubmitting ? "Saving..." : confirmText}
+              disabled={isSubmitting}
               className="w-[190px] min-w-fit"
               onClick={onConfirm}
             />
