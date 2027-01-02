@@ -12,6 +12,7 @@ export default function ContextWithHelperText({
   isConclusion = false,
   onEdit = true,
   onEditChange,
+  onCancelEdit,
   disabled = false,
 }: {
   title: string;
@@ -22,9 +23,11 @@ export default function ContextWithHelperText({
   isConclusion?: boolean; // for conclusion step
   onEdit?: boolean; // for conclusion step
   onEditChange?: () => void; // for conclusion step
+  onCancelEdit?: () => void;
   disabled?: boolean;
 }) {
   const [isRead, setRead] = useState(false);
+  const lockedHint = `This step has already run. Use the Save Job's Configuration button to try other settings in a new job.`;
 
   return (
     <div className="space-y-6 font-light">
@@ -37,20 +40,65 @@ export default function ContextWithHelperText({
           } `}
           onClick={() => setRead(!isRead)}
         />
-        {isConclusion && (
-          <img
-            src={disabled ? onEditIcon : onEdit ? onEditIcon : editIcon}
-            alt="edit"
-            className={`size-8  ${
-              disabled ? "cursor-not-allowed" : "cursor-pointer"
-            }`}
-            onClick={() => {
-              if (!disabled && onEditChange) {
-                onEditChange();
-              }
-            }}
-          />
-        )}
+        {isConclusion &&
+          (isJobDetail ? (
+            <div className="flex items-center gap-x-3 text-base">
+              {onEdit ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      if (!disabled && onEditChange) onEditChange();
+                    }}
+                    className="rounded-md bg-pep-blue px-4 py-1.5 font-medium text-white hover:bg-pep-blue-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onCancelEdit) onCancelEdit();
+                    }}
+                    className="rounded-md border border-pep-gray-border px-4 py-1.5 hover:bg-blue-50 hover:text-pep-blue"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    title={disabled ? lockedHint : undefined}
+                    onClick={() => {
+                      if (!disabled && onEditChange) onEditChange();
+                    }}
+                    className="flex items-center gap-x-2 rounded-md border border-pep-gray-border px-4 py-1.5 hover:bg-blue-50 hover:text-pep-blue disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <img src={editIcon} alt="" className="size-5" />
+                    Edit
+                  </button>
+                  {disabled && (
+                    <span className="text-sm text-pep-gray">{lockedHint}</span>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <img
+              src={disabled || !onEdit ? editIcon : onEditIcon}
+              alt="edit"
+              className={`size-8  ${
+                disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+              }`}
+              onClick={() => {
+                if (!disabled && onEditChange) {
+                  onEditChange();
+                }
+              }}
+            />
+          ))}
         {isJobDetail && runTime && (
           <div className="text-label font-light">
             Run Time: {runTime} Minutes

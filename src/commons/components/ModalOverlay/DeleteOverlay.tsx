@@ -1,6 +1,4 @@
 import Button from "../Button/Button";
-import { Modal } from "flowbite";
-import type { ModalOptions, ModalInterface } from "flowbite";
 import { ReactNode, useEffect } from "react";
 import deleteIcon from "../../../assets/images/ModalOverlay/deleteIcon.png";
 
@@ -22,29 +20,6 @@ export function DeleteOverlay({
   const { id, onClose, onDelete, title, children } = deleteProps;
 
   useEffect(() => {
-    const $modalElement = document.querySelector(`#delete-modal-${id}`);
-    let modal: ModalInterface | null = null;
-
-    if ($modalElement instanceof HTMLElement && isVisible) {
-      const modalOptions: ModalOptions = {
-        placement: "bottom-right",
-        backdrop: "dynamic",
-        backdropClasses: "bg-gray-900/50 fixed inset-0 z-10",
-        closable: true,
-      };
-
-      modal = new Modal($modalElement, modalOptions);
-      modal.show();
-    }
-
-    return () => {
-      if (modal) {
-        modal.hide();
-      }
-    };
-  }, [isVisible]);
-
-  useEffect(() => {
     if (isVisible) {
       const handleWheel = (event: WheelEvent) => {
         event.preventDefault(); // Prevent scrolling
@@ -60,7 +35,7 @@ export function DeleteOverlay({
   return (
     isVisible && (
       <div
-        id={`#delete-modal-${id}`}
+        id={`delete-modal-${id}`}
         tabIndex={-1}
         className="fixed top-0 right-0 left-0 z-50 flex justify-center items-center w-full h-full bg-gray-900/50"
       >
